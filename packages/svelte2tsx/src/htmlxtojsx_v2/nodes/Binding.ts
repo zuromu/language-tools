@@ -139,10 +139,13 @@ export function handleBinding(
         }
 
         // add reassignment to force TS to widen the type of the declaration (in case it's never reassigned anywhere else)
-        const expressionStr = str.original.substring(
-            attr.expression.start,
-            getEnd(attr.expression)
-        );
+        // strip all type assertions/satisfies/non-null wrappers, not just the outermost one, so
+        // `x as unknown as string` becomes `x` instead of an invalid `x as unknown` assignment target
+        let target = attr.expression;
+        while (isTypescriptNode(target)) {
+            target = target.expression;
+        }
+        const expressionStr = str.original.substring(attr.expression.start, target.end);
         element.appendToStartEnd([
             surroundWithIgnoreComments(`() => ${expressionStr} = __sveltets_2_any(null);`)
         ]);
