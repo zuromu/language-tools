@@ -1,4 +1,5 @@
 import assert from 'assert';
+import ts from 'typescript';
 import { VERSION } from 'svelte/compiler';
 import { facadeMembers } from '../../src/facade';
 import { createTsgoFacade, type Ts7Api } from '../../src/tsgo-facade';
@@ -30,6 +31,36 @@ describe('svelte2tsx', () => {
         // the same array again (the content mapper passes its cached array to every transform)
         assert.deepStrictEqual(references(), expected);
         assert.deepStrictEqual(shimPaths, ['/shims/a.d.ts', '/shims/b.d.ts', '/shims/c.d.ts']);
+    });
+
+    it('escapes comment terminators in nested JSDoc component documentation', () => {
+        const { code } = svelte2tsx(
+            `<!--
+/**
+ * @component MyComponent
+ * @description Some description.
+ */
+-->
+
+<main>At least I am documented</main>`,
+            { filename: 'Input.svelte' }
+        );
+
+        const sourceFile = ts.createSourceFile(
+            'Input.tsx',
+            code,
+            ts.ScriptTarget.Latest,
+            true,
+            ts.ScriptKind.TSX
+        );
+        assert.deepStrictEqual(
+            sourceFile.parseDiagnostics.map((diagnostic) =>
+                ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+            ),
+            [],
+            code
+        );
+        assert.ok(code.includes('*\\/'), code);
     });
 
     it('names the generics in the JSDoc @template tags (commas in constraints, const)', () => {

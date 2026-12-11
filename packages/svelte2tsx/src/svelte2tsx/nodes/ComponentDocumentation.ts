@@ -26,11 +26,14 @@ export class ComponentDocumentation {
         if (!this.componentDocumentation) {
             return '';
         }
-        if (!this.componentDocumentation.includes('\n')) {
-            return `/** ${this.componentDocumentation} */\n`;
+        // A `*/` in the documentation (for example from a nested JSDoc block) would end the
+        // generated comment early and leave the rest as invalid code, so escape it.
+        const documentation = this.componentDocumentation.replace(/\*\//g, '*\\/');
+        if (!documentation.includes('\n')) {
+            return `/** ${documentation} */\n`;
         }
 
-        const lines = dedent(this.componentDocumentation)
+        const lines = dedent(documentation)
             .split('\n')
             .map((line) => ` *${line ? ` ${line}` : ''}`)
             .join('\n');
