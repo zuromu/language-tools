@@ -43,7 +43,7 @@
         "test": "pnpm build && pnpm test:ts7:unit && pnpm test:ts7 && pnpm test:flush",
         "test:sanity": "node test-sanity.js",
         "test:ts7": "node test-ts7.js",
-        "test:ts7:unit": "node test-ts7-svelte-types.js && node test-ts7-diagnostics.js && node test-ts7-projects.js && node test-diagnostic-cache.js",
+        "test:ts7:unit": "node test-ts7-node.js && node test-ts7-svelte-types.js && node test-ts7-diagnostics.js && node test-ts7-projects.js && node test-diagnostic-cache.js",
         "test:flush": "node test-flush.js"
     },
     "devDependencies": {

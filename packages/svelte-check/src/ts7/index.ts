@@ -10,6 +10,7 @@ import {
     writeDiagnostics
 } from '../output';
 import { findPackage } from '../typescriptVersions';
+import { nodeDirectory } from './node';
 import { createTypeScript7CliBackend } from './projects';
 import { resolveTypeScript7 } from './typescript';
 import { createTypeScript7WatchBackend, TypeScript7WatchBackend, watch } from './watch';
@@ -106,16 +107,18 @@ export async function run(opts: SvelteCheckCliOptions) {
 
 /**
  * TypeScript starts the content mapper with the command in its package.json, `node …`. Make that
- * the Node.js that runs svelte-check, which also works when `node` isn't on PATH (version
- * managers like nvm, GUI apps).
+ * a Node.js, which also works when `node` isn't on PATH (version managers like nvm, GUI apps).
+ * Under Bun, PATH can start with Bun's `node` shim, which the mapper cannot run on.
  */
 function ensureNodeOnPath() {
-    if (!path.basename(process.execPath).toLowerCase().startsWith('node')) {
-        return;
-    }
-    const nodeDirectory = path.dirname(process.execPath);
     const currentPath = process.env.PATH ?? '';
-    if (currentPath.split(path.delimiter)[0] !== nodeDirectory) {
-        process.env.PATH = nodeDirectory + path.delimiter + currentPath;
+    const directory = nodeDirectory(process.execPath, currentPath);
+    if (!directory) {
+        throw new SvelteCheckTs7Error(
+            'The Svelte content mapper runs as a Node.js process, but no Node.js executable was found on PATH.'
+        );
+    }
+    if (currentPath.split(path.delimiter)[0] !== directory) {
+        process.env.PATH = directory + path.delimiter + currentPath;
     }
 }
