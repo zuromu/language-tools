@@ -116,4 +116,22 @@ export function getExitCode(result: Result | null, opts: SvelteCheckCliOptions):
 // early in Bun, and a forced-exit timeout still truncates slow pipes.
 export function exitAfterFlush(code: number): void {
     process.exitCode = code;
+
+    // Dependencies can leave handles open (Vite's Sass worker, for example,
+    // is started by `preprocessCSS` and never disposed), so the event loop
+    // may never empty. On Node the callback of an empty write runs only after
+    // everything written before it has been flushed, so exiting there keeps
+    // the output intact without waiting for the loop.
+    if (typeof (globalThis as any).Bun !== 'undefined') {
+        return;
+    }
+
+    let pending = 2;
+    const exit = () => {
+        if (--pending === 0) {
+            process.exit(code);
+        }
+    };
+    process.stdout.write('', exit);
+    process.stderr.write('', exit);
 }

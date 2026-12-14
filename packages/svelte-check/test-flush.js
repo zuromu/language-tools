@@ -115,6 +115,28 @@ function testFatalExit() {
     console.log('PASS: fatal errors force exit with active handles');
 }
 
+function testActiveHandle() {
+    const workspace = path.join(__dirname, 'test-success');
+    const result = spawnSync(
+        process.execPath,
+        [
+            '-r',
+            path.join(__dirname, 'test-active-handle.js'),
+            CLI,
+            '--workspace',
+            workspace,
+            '--tsconfig',
+            path.join(workspace, 'tsconfig.json')
+        ],
+        { encoding: 'utf-8', timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+
+    assert.ifError(result.error);
+    assert.equal(result.signal, null, 'must exit while a dependency handle is still open');
+    assert.equal(result.status, 0);
+    console.log('PASS: exits while a dependency handle is still open');
+}
+
 (async () => {
     const cases = [
         { name: 'diagnostic output drains before exit', expectedErrors: N_DIAGS },
@@ -152,6 +174,7 @@ function testFatalExit() {
             }
         }
         testFatalExit();
+        testActiveHandle();
     } finally {
         fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
     }
